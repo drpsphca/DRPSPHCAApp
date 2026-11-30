@@ -7,14 +7,18 @@ plugins {
 
 android {
     namespace = "com.drpsphca.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.drpsphca.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 26111401
-        versionName = "phcaapp-stable-26.11.14.1"
+        versionCode = 26113001
+        versionName = "phcaapp-stable-26.11.30.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
