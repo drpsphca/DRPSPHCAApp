@@ -44,7 +44,26 @@ data class LigtaskChallenge(
     val mechanics: String? = null,
     val results: LigtaskResults? = null,
     val groups: List<LigtaskGroup>? = emptyList(),
-    val result: String? = null
+    val result: String? = null,
+    val matchups: List<LigtaskMatchup>? = emptyList(),
+    @Json(name = "advanced") val advancedTeams: List<String>? = emptyList(),
+    @Json(name = "eliminated") val eliminatedTeams: List<String>? = emptyList()
+)
+
+data class LigtaskMatchup(
+    @Json(name = "team_a") val teamA: String? = null,
+    @Json(name = "team_b") val teamB: String? = null,
+    @Json(name = "score_a") val scoreA: Int? = null,
+    @Json(name = "score_b") val scoreB: Int? = null,
+    val winner: String? = null,
+    val rounds: List<LigtaskMatchupRound> = emptyList()
+)
+
+data class LigtaskMatchupRound(
+    val a: String? = null,
+    @Json(name = "a_score") val aScore: Int? = null,
+    val b: String? = null,
+    @Json(name = "b_score") val bScore: Int? = null
 )
 
 data class LigtaskResults(

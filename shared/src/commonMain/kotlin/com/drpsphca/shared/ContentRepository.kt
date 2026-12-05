@@ -130,6 +130,27 @@ data class LigtaskChallenge(
     val results: LigtaskResults? = null,
     val groups: List<LigtaskGroup>? = emptyList(),
     val result: String? = null,
+    val matchups: List<LigtaskMatchup>? = emptyList(),
+    @SerialName("advanced") val advancedTeams: List<String>? = emptyList(),
+    @SerialName("eliminated") val eliminatedTeams: List<String>? = emptyList(),
+)
+
+@Serializable
+data class LigtaskMatchup(
+    @SerialName("team_a") val teamA: String? = null,
+    @SerialName("team_b") val teamB: String? = null,
+    @SerialName("score_a") val scoreA: Int? = null,
+    @SerialName("score_b") val scoreB: Int? = null,
+    val winner: String? = null,
+    val rounds: List<LigtaskMatchupRound> = emptyList(),
+)
+
+@Serializable
+data class LigtaskMatchupRound(
+    val a: String? = null,
+    @SerialName("a_score") val aScore: Int? = null,
+    val b: String? = null,
+    @SerialName("b_score") val bScore: Int? = null,
 )
 
 @Serializable

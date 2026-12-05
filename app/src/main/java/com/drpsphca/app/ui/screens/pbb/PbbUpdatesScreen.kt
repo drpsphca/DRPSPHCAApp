@@ -1798,6 +1798,18 @@ fun formatScore(score: Any?): String? {
     return "Score: $cleanStr"
 }
 
+data class MatchupPlayerItem(
+    val name: String?,
+    val score: Int?,
+    val resultType: MatchupResultType
+)
+
+enum class MatchupResultType {
+    WINNER,
+    FAILED,
+    TIED
+}
+
 @Composable
 fun PbbLigtaskCard(
     seasonPack: SeasonPack,
@@ -1808,6 +1820,7 @@ fun PbbLigtaskCard(
     isDarkMode: Boolean
 ) {
     val isGroup = ligtask.type?.equals("group", ignoreCase = true) == true
+    val isMatchup = ligtask.type?.equals("matchup", ignoreCase = true) == true || !ligtask.matchups.isNullOrEmpty()
 
     Card(
         colors = CardDefaults.cardColors(
@@ -1846,7 +1859,127 @@ fun PbbLigtaskCard(
                 )
             }
 
-            if (!isGroup && ligtask.results != null) {
+            if (isMatchup && !ligtask.matchups.isNullOrEmpty()) {
+                if (!ligtask.result.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = ligtask.result,
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        color = if (isDarkMode) Color(0xFF81D4FA) else Color(0xFF0277BD)
+                    )
+                }
+
+                ligtask.matchups.forEach { matchup ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    MatchupTeamHeader(matchup = matchup, isDarkMode = isDarkMode)
+
+                    matchup.rounds.forEachIndexed { roundIndex, round ->
+                        val aScore = round.aScore ?: 0
+                        val bScore = round.bScore ?: 0
+
+                        val (aResult, bResult) = when {
+                            aScore > bScore -> MatchupResultType.WINNER to MatchupResultType.FAILED
+                            bScore > aScore -> MatchupResultType.FAILED to MatchupResultType.WINNER
+                            else -> MatchupResultType.TIED to MatchupResultType.TIED
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Round ${roundIndex + 1}",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color(0xFFBBA00C)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        val roundPlayers = listOf(
+                            MatchupPlayerItem(name = round.a, score = round.aScore, resultType = aResult),
+                            MatchupPlayerItem(name = round.b, score = round.bScore, resultType = bResult)
+                        )
+
+                        CardGrid(items = roundPlayers, columnCount = gridColumns) { player ->
+                            val housemate = seasonPack.housemates.find { hm ->
+                                hm.displayName?.equals(player.name, ignoreCase = true) == true ||
+                                        hm.name?.equals(player.name, ignoreCase = true) == true ||
+                                        hm.id.equals(player.name, ignoreCase = true) ||
+                                        (hm.name != null && player.name != null && hm.name.contains(player.name, ignoreCase = true))
+                            }
+                            val photoUrl = housemate?.id?.let { pbbViewModel.getPhotoUrl(it) }
+                            val name = player.name ?: housemate?.displayName ?: housemate?.name ?: "Housemate"
+                            val scoreText = if (player.score != null) "${player.score} pts" else ""
+
+                            LigtaskMatchupPlayerCard(
+                                photoUrl = photoUrl,
+                                name = name,
+                                scoreText = scoreText,
+                                resultType = player.resultType,
+                                avatarSize = avatarSize
+                            )
+                        }
+                    }
+                }
+
+                if (!ligtask.advancedTeams.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        color = if (isDarkMode) Color(0xFF1B3A24) else Color(0xFFE8F5E9),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Advanced: ",
+                                fontFamily = Gilroy,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color(0xFF1B8A3E)
+                            )
+                            Text(
+                                text = ligtask.advancedTeams.joinToString(", "),
+                                fontFamily = Gilroy,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = if (isDarkMode) Color.White else Color(0xFF2E7D32)
+                            )
+                        }
+                    }
+                }
+
+                if (!ligtask.eliminatedTeams.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        color = if (isDarkMode) Color(0xFF3E1C1C) else Color(0xFFFFEBEE),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Eliminated: ",
+                                fontFamily = Gilroy,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color(0xFFC62828)
+                            )
+                            Text(
+                                text = ligtask.eliminatedTeams.joinToString(", "),
+                                fontFamily = Gilroy,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = if (isDarkMode) Color.White else Color(0xFFC62828)
+                            )
+                        }
+                    }
+                }
+            } else if (!isGroup && ligtask.results != null) {
                 val kapuso = ligtask.results.kapuso
                 val kapamilya = ligtask.results.kapamilya
 
@@ -1927,6 +2060,119 @@ fun PbbLigtaskCard(
                 CardGrid(items = ligtask.groups, columnCount = gridColumns) { group ->
                     LigtaskGroupTeamCard(group = group)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun MatchupTeamHeader(
+    matchup: LigtaskMatchup,
+    isDarkMode: Boolean
+) {
+    Surface(
+        color = if (isDarkMode) Color(0xFF2C2C2C) else Color(0xFFE3F2FD),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val teamA = matchup.teamA ?: "Team A"
+                val scoreA = matchup.scoreA ?: 0
+                val teamB = matchup.teamB ?: "Team B"
+                val scoreB = matchup.scoreB ?: 0
+
+                Text(
+                    text = "$teamA ($scoreA)  vs  $teamB ($scoreB)",
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = if (isDarkMode) Color.White else Color(0xFF0D47A1)
+                )
+            }
+            if (!matchup.winner.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Match Winner: ${matchup.winner}",
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = Color(0xFF1B8A3E)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LigtaskMatchupPlayerCard(
+    photoUrl: String?,
+    name: String,
+    scoreText: String,
+    resultType: MatchupResultType,
+    avatarSize: Dp
+) {
+    val (bgColor, statusText) = when (resultType) {
+        MatchupResultType.WINNER -> Color(0xFF1B8A3E) to "Winner"
+        MatchupResultType.FAILED -> Color(0xFFC62828) to "Failed"
+        MatchupResultType.TIED -> Color(0xFF1976D2) to "Tied"
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            HousemateAvatar(
+                photoUrl = photoUrl,
+                contentDescription = name,
+                size = avatarSize
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = name,
+                fontFamily = Gilroy,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            if (scoreText.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = scoreText,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.9f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                color = Color.White.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             }
         }
     }
