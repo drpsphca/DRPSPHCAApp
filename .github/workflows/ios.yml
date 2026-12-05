@@ -18,6 +18,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Locate Xcode project
+        run: |
+          pwd
+          find . -maxdepth 4 \( -name "*.xcodeproj" -o -name "*.xcworkspace" -o -name "Package.swift" \)
       - name: Set Default Scheme
         run: |
           scheme_list=$(xcodebuild -project iosApp/iosApp.xcodeproj -list -json | tr -d "\n")
