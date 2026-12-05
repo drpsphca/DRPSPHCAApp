@@ -41,6 +41,8 @@ import com.drpsphca.app.ui.viewmodel.LiveSubTab
 import com.drpsphca.app.ui.viewmodel.PbbSection
 import com.drpsphca.app.ui.viewmodel.PbbViewModel
 import com.drpsphca.app.ui.viewmodel.PostItemUiModel
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -274,17 +276,25 @@ fun PbbLiveUpdatesView(
 
             // Live Sub Tabs
             item {
+                val isCollab3 = uiState.selectedSeasonId?.lowercase(Locale.ROOT) == "collab3"
+                val availableTabs = if (isCollab3) {
+                    LiveSubTab.values().toList()
+                } else {
+                    LiveSubTab.values().filter { it != LiveSubTab.EXTRAS }
+                }
+
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(LiveSubTab.values()) { tab ->
+                    items(items = availableTabs) { tab ->
                         val isSelected = uiState.selectedLiveSubTab == tab
                         val tabLabel = when (tab) {
                             LiveSubTab.OVERVIEW -> "Overview"
                             LiveSubTab.HOUSEMATES -> "Housemates"
                             LiveSubTab.NOMINATIONS -> "Nominations"
                             LiveSubTab.WEEKLY_TASKS -> "Weekly Tasks"
+                            LiveSubTab.EXTRAS -> "Extras"
                         }
                         FilterChip(
                             selected = isSelected,
@@ -435,6 +445,83 @@ fun PbbLiveUpdatesView(
                             val sortedTasks = seasonPack.weeklyTasks.sortedByDescending { it.week ?: 0 }
                             items(sortedTasks) { task ->
                                 PbbWeeklyTaskCard(task = task, isDarkMode = isDarkMode)
+                            }
+                        }
+                    }
+                    LiveSubTab.EXTRAS -> {
+                        val extras = seasonPack.extras
+                        if (extras == null || (extras.ligtasks.isEmpty() && extras.sponsoredTasks.isEmpty() && extras.maya.isEmpty())) {
+                            item { PbbComingSoonCard(isDarkMode = isDarkMode) }
+                        } else {
+                            if (extras.ligtasks.isNotEmpty()) {
+                                item(key = "extras_ligtasks_header") {
+                                    Text(
+                                        text = "Ligtask Challenges",
+                                        fontFamily = Gilroy,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                        color = if (isDarkMode) Color.White else Color.Black,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                items(extras.ligtasks, key = { "ligtask_${it.id ?: it.title}" }) { ligtask ->
+                                    PbbLigtaskCard(
+                                        seasonPack = seasonPack,
+                                        pbbViewModel = pbbViewModel,
+                                        ligtask = ligtask,
+                                        gridColumns = gridColumns,
+                                        avatarSize = enlargedAvatarSize,
+                                        isDarkMode = isDarkMode
+                                    )
+                                }
+                            }
+
+                            if (extras.sponsoredTasks.isNotEmpty()) {
+                                item(key = "extras_sponsored_header") {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Sponsored Tasks",
+                                        fontFamily = Gilroy,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                        color = if (isDarkMode) Color.White else Color.Black,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                items(extras.sponsoredTasks, key = { "sponsored_${it.id ?: it.title}" }) { task ->
+                                    PbbSponsoredTaskCard(
+                                        task = task,
+                                        isDarkMode = isDarkMode
+                                    )
+                                }
+                            }
+
+                            if (extras.maya.isNotEmpty()) {
+                                item(key = "extras_maya_header") {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Save with Maya",
+                                        fontFamily = Gilroy,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                        color = if (isDarkMode) Color.White else Color.Black,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                item(key = "extras_maya_row") {
+                                    val sortedMaya = extras.maya.sortedByDescending { parseMayaDateMillis(it.date) }
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        items(sortedMaya, key = { "maya_${it.id ?: it.date}" }) { mayaItem ->
+                                            PbbMayaCard(
+                                                maya = mayaItem,
+                                                isDarkMode = isDarkMode
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1669,3 +1756,592 @@ fun formatVoteType(voteType: String?): String {
         else -> voteType?.replace('_', ' ')?.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() } ?: ""
     }
 }
+
+fun formatCurrency(value: Any?): String? {
+    if (value == null) return null
+    val str = value.toString().replace(",", "").trim()
+    if (str.isEmpty()) return null
+    val doubleVal = str.toDoubleOrNull() ?: return null
+    val formatter = DecimalFormat("₱#,##0.00", DecimalFormatSymbols(Locale.US))
+    return formatter.format(doubleVal)
+}
+
+fun formatMayaDate(dateStr: String?): String {
+    if (dateStr.isNullOrBlank()) return ""
+    return try {
+        val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val date = inputFormat.parse(dateStr)
+        if (date != null) {
+            val outputFormat = SimpleDateFormat("MMM d, yyyy", Locale.US)
+            outputFormat.format(date)
+        } else dateStr
+    } catch (e: Exception) {
+        dateStr
+    }
+}
+
+fun parseMayaDateMillis(dateStr: String?): Long {
+    if (dateStr.isNullOrBlank()) return 0L
+    return try {
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        format.parse(dateStr)?.time ?: 0L
+    } catch (e: Exception) {
+        0L
+    }
+}
+
+fun formatScore(score: Any?): String? {
+    if (score == null) return null
+    val str = score.toString().trim()
+    if (str.isEmpty()) return null
+    val cleanStr = if (str.endsWith(".0")) str.dropLast(2) else str
+    return "Score: $cleanStr"
+}
+
+@Composable
+fun PbbLigtaskCard(
+    seasonPack: SeasonPack,
+    pbbViewModel: PbbViewModel,
+    ligtask: LigtaskChallenge,
+    gridColumns: Int,
+    avatarSize: Dp,
+    isDarkMode: Boolean
+) {
+    val isGroup = ligtask.type?.equals("group", ignoreCase = true) == true
+
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDarkMode) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF5F5F5)
+        ),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = ligtask.title ?: "Ligtask Challenge",
+                fontFamily = Gilroy,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = if (isDarkMode) Color.White else Color.Black
+            )
+
+            if (!ligtask.nomination.isNullOrEmpty()) {
+                Text(
+                    text = ligtask.nomination,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = Color(0xFFBBA00C)
+                )
+            }
+
+            if (!ligtask.mechanics.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = ligtask.mechanics,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.sp,
+                    color = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
+                )
+            }
+
+            if (!isGroup && ligtask.results != null) {
+                val kapuso = ligtask.results.kapuso
+                val kapamilya = ligtask.results.kapamilya
+
+                if (kapuso.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Kapuso Results",
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = if (isDarkMode) Color.White else Color.Black
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    CardGrid(items = kapuso, columnCount = gridColumns) { member ->
+                        val housemate = seasonPack.housemates.find { hm ->
+                            hm.displayName?.equals(member.name, ignoreCase = true) == true ||
+                                    hm.name?.equals(member.name, ignoreCase = true) == true ||
+                                    hm.id.equals(member.name, ignoreCase = true)
+                        }
+                        val photoUrl = housemate?.id?.let { pbbViewModel.getPhotoUrl(it) }
+                        val name = member.name ?: housemate?.displayName ?: housemate?.name ?: "Housemate"
+                        val isWinner = member.result?.equals("winner", ignoreCase = true) == true
+                        val detail = member.time?.ifBlank { null } ?: formatScore(member.score)
+
+                        LigtaskIndividualMemberCard(
+                            photoUrl = photoUrl,
+                            name = name,
+                            detail = detail,
+                            isWinner = isWinner,
+                            avatarSize = avatarSize
+                        )
+                    }
+                }
+
+                if (kapamilya.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Kapamilya Results",
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = if (isDarkMode) Color.White else Color.Black
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    CardGrid(items = kapamilya, columnCount = gridColumns) { member ->
+                        val housemate = seasonPack.housemates.find { hm ->
+                            hm.displayName?.equals(member.name, ignoreCase = true) == true ||
+                                    hm.name?.equals(member.name, ignoreCase = true) == true ||
+                                    hm.id.equals(member.name, ignoreCase = true)
+                        }
+                        val photoUrl = housemate?.id?.let { pbbViewModel.getPhotoUrl(it) }
+                        val name = member.name ?: housemate?.displayName ?: housemate?.name ?: "Housemate"
+                        val isWinner = member.result?.equals("winner", ignoreCase = true) == true
+                        val detail = member.time?.ifBlank { null } ?: formatScore(member.score)
+
+                        LigtaskIndividualMemberCard(
+                            photoUrl = photoUrl,
+                            name = name,
+                            detail = detail,
+                            isWinner = isWinner,
+                            avatarSize = avatarSize
+                        )
+                    }
+                }
+            } else if (isGroup && !ligtask.groups.isNullOrEmpty()) {
+                if (!ligtask.result.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = ligtask.result,
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        color = if (isDarkMode) Color(0xFF81D4FA) else Color(0xFF0277BD)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                CardGrid(items = ligtask.groups, columnCount = gridColumns) { group ->
+                    LigtaskGroupTeamCard(group = group)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LigtaskIndividualMemberCard(
+    photoUrl: String?,
+    name: String,
+    detail: String?,
+    isWinner: Boolean,
+    avatarSize: Dp
+) {
+    val bgColor = if (isWinner) Color(0xFF1B8A3E) else Color(0xFFC62828)
+    val statusText = if (isWinner) "Winner" else "Failed"
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            HousemateAvatar(
+                photoUrl = photoUrl,
+                contentDescription = name,
+                size = avatarSize
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = name,
+                fontFamily = Gilroy,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            if (!detail.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = detail,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.9f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                color = Color.White.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LigtaskGroupTeamCard(
+    group: LigtaskGroup
+) {
+    val placeLower = group.place?.lowercase(Locale.ROOT) ?: ""
+    val isEliminated = group.eliminated ||
+            placeLower.contains("last") ||
+            placeLower.contains("eliminated") ||
+            placeLower == "5th"
+
+    val bgColor = if (isEliminated) Color(0xFFC62828) else Color(0xFF1976D2)
+    val statusText = if (isEliminated) "Eliminated" else "To Next Round"
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp).fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = group.name ?: "Team",
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!group.place.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = group.place,
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = Color.White.copy(alpha = 0.9f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Surface(
+                color = Color.White.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+
+            if (group.members.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Members: ${group.members.joinToString(", ")}",
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.95f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PbbSponsoredTaskCard(
+    task: SponsoredTask,
+    isDarkMode: Boolean
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDarkMode) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF5F5F5)
+        ),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!task.sponsor.isNullOrEmpty()) {
+                    Text(
+                        text = task.sponsor,
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color(0xFFBBA00C)
+                    )
+                }
+                if (!task.date.isNullOrEmpty()) {
+                    Text(
+                        text = task.date,
+                        fontFamily = Gilroy,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 11.sp,
+                        color = if (isDarkMode) Color.LightGray else Color.Gray
+                    )
+                }
+            }
+
+            if (!task.title.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = task.title,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+            }
+
+            if (!task.mechanics.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = task.mechanics,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    color = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF444444)
+                )
+            }
+
+            if (!task.teams.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Teams",
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                task.teams.forEach { team ->
+                    val teamText = buildString {
+                        if (!team.name.isNullOrEmpty()) append(team.name)
+                        if (!team.members.isNullOrEmpty()) {
+                            if (isNotEmpty()) append(": ")
+                            append(team.members.joinToString(", "))
+                        }
+                    }
+                    if (teamText.isNotEmpty()) {
+                        Text(
+                            text = "• $teamText",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                            color = if (isDarkMode) Color(0xFFBBBBBB) else Color(0xFF555555),
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+
+            if (!task.result.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = if (isDarkMode) Color(0xFF333333) else Color(0xFFE8F5E9),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Result: ",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color(0xFF1B8A3E)
+                        )
+                        Text(
+                            text = task.result,
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = if (isDarkMode) Color.White else Color(0xFF2E7D32)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PbbMayaCard(
+    maya: MayaSavings,
+    isDarkMode: Boolean
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDarkMode) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF5F5F5)
+        ),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.width(280.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            val formattedDate = formatMayaDate(maya.date)
+            if (formattedDate.isNotEmpty()) {
+                Text(
+                    text = formattedDate,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            val totalSavingsFormatted = formatCurrency(maya.totalSavings)
+            if (totalSavingsFormatted != null) {
+                Surface(
+                    color = Color(0xFF000000),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = "Current Savings",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp,
+                            color = Color(0xFFAAAAAA)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = totalSavingsFormatted,
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color(0xFF00F1A3)
+                        )
+                    }
+                }
+            }
+
+            val interestEarnedFormatted = formatCurrency(maya.interestEarned)
+            if (interestEarnedFormatted != null) {
+                Surface(
+                    color = Color(0xFF00F1A3),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = "Interest Earned",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp,
+                            color = Color.Black.copy(alpha = 0.7f)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = interestEarnedFormatted,
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = Color.Black
+                        )
+                    }
+                }
+            }
+
+            val addedFormatted = formatCurrency(maya.added)
+            if (addedFormatted != null) {
+                Surface(
+                    color = Color(0xFF1B8A3E),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = "Funds Added",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = addedFormatted,
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
+            if (!maya.decision.isNullOrBlank()) {
+                val isSave = maya.decision.equals("save", ignoreCase = true)
+                val decisionBg = if (isSave) Color(0xFF1B8A3E) else Color(0xFFC62828)
+                val decisionLabel = if (isSave) "Save" else "Spend"
+
+                Surface(
+                    color = decisionBg,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Decision: $decisionLabel",
+                            fontFamily = Gilroy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
+            if (!maya.note.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = maya.note,
+                    fontFamily = Gilroy,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.sp,
+                    color = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
+                )
+            }
+        }
+    }
+}
+

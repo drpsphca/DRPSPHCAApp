@@ -22,7 +22,8 @@ enum class LiveSubTab {
     OVERVIEW,
     HOUSEMATES,
     NOMINATIONS,
-    WEEKLY_TASKS
+    WEEKLY_TASKS,
+    EXTRAS
 }
 
 data class SeasonDropdownItem(
@@ -118,7 +119,17 @@ class PbbViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectSeason(seasonId: String) {
         repository.saveSelectedSeason(seasonId)
-        _uiState.update { it.copy(selectedSeasonId = seasonId) }
+        _uiState.update { currentState ->
+            val newTab = if (seasonId.lowercase(java.util.Locale.ROOT) != "collab3" && currentState.selectedLiveSubTab == LiveSubTab.EXTRAS) {
+                LiveSubTab.OVERVIEW
+            } else {
+                currentState.selectedLiveSubTab
+            }
+            currentState.copy(
+                selectedSeasonId = seasonId,
+                selectedLiveSubTab = newTab
+            )
+        }
     }
 
     fun refresh() {

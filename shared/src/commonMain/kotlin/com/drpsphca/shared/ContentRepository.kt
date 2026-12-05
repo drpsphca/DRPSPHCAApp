@@ -110,6 +110,75 @@ data class SeasonPack(
     @SerialName("nomination_tallies") val nominationTallies: List<NominationTally> = emptyList(),
     @SerialName("weekly_tasks") val weeklyTasks: List<WeeklyTask> = emptyList(),
     val photos: Map<String, String> = emptyMap(),
+    val extras: SeasonExtras? = null,
+)
+
+@Serializable
+data class SeasonExtras(
+    val ligtasks: List<LigtaskChallenge> = emptyList(),
+    @SerialName("sponsored_tasks") val sponsoredTasks: List<SponsoredTask> = emptyList(),
+    val maya: List<MayaSavings> = emptyList(),
+)
+
+@Serializable
+data class LigtaskChallenge(
+    val id: Int? = null,
+    val title: String? = null,
+    val nomination: String? = null,
+    val type: String? = null,
+    val mechanics: String? = null,
+    val results: LigtaskResults? = null,
+    val groups: List<LigtaskGroup>? = emptyList(),
+    val result: String? = null,
+)
+
+@Serializable
+data class LigtaskResults(
+    val kapuso: List<LigtaskMemberResult> = emptyList(),
+    val kapamilya: List<LigtaskMemberResult> = emptyList(),
+)
+
+@Serializable
+data class LigtaskMemberResult(
+    val name: String? = null,
+    val time: String? = null,
+    val result: String? = null,
+)
+
+@Serializable
+data class LigtaskGroup(
+    val name: String? = null,
+    val members: List<String> = emptyList(),
+    val place: String? = null,
+    val eliminated: Boolean = false,
+)
+
+@Serializable
+data class SponsoredTask(
+    val id: Int? = null,
+    val sponsor: String? = null,
+    val title: String? = null,
+    val mechanics: String? = null,
+    val teams: List<SponsoredTeam>? = emptyList(),
+    val result: String? = null,
+    val date: String? = null,
+)
+
+@Serializable
+data class SponsoredTeam(
+    val name: String? = null,
+    val members: List<String>? = emptyList(),
+)
+
+@Serializable
+data class MayaSavings(
+    val id: Int? = null,
+    val date: String? = null,
+    @SerialName("total_savings") val totalSavings: String? = null,
+    @SerialName("interest_earned") val interestEarned: String? = null,
+    val added: String? = null,
+    val decision: String? = null,
+    val note: String? = null,
 )
 
 @Serializable

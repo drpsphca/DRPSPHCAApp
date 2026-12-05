@@ -26,7 +26,69 @@ data class SeasonPack(
     val evictions: List<Eviction> = emptyList(),
     @Json(name = "nomination_tallies") val nominationTallies: List<NominationTally> = emptyList(),
     @Json(name = "weekly_tasks") val weeklyTasks: List<WeeklyTask> = emptyList(),
-    val photos: Map<String, String> = emptyMap()
+    val photos: Map<String, String> = emptyMap(),
+    val extras: SeasonExtras? = null
+)
+
+data class SeasonExtras(
+    val ligtasks: List<LigtaskChallenge> = emptyList(),
+    @Json(name = "sponsored_tasks") val sponsoredTasks: List<SponsoredTask> = emptyList(),
+    val maya: List<MayaSavings> = emptyList()
+)
+
+data class LigtaskChallenge(
+    val id: Int? = null,
+    val title: String? = null,
+    val nomination: String? = null,
+    val type: String? = null,
+    val mechanics: String? = null,
+    val results: LigtaskResults? = null,
+    val groups: List<LigtaskGroup>? = emptyList(),
+    val result: String? = null
+)
+
+data class LigtaskResults(
+    val kapuso: List<LigtaskMemberResult> = emptyList(),
+    val kapamilya: List<LigtaskMemberResult> = emptyList()
+)
+
+data class LigtaskMemberResult(
+    val name: String? = null,
+    val time: String? = null,
+    val score: Any? = null,
+    val result: String? = null
+)
+
+data class LigtaskGroup(
+    val name: String? = null,
+    val members: List<String> = emptyList(),
+    val place: String? = null,
+    val eliminated: Boolean = false
+)
+
+data class SponsoredTask(
+    val id: Int? = null,
+    val sponsor: String? = null,
+    val title: String? = null,
+    val mechanics: String? = null,
+    val teams: List<SponsoredTeam>? = emptyList(),
+    val result: String? = null,
+    val date: String? = null
+)
+
+data class SponsoredTeam(
+    val name: String? = null,
+    val members: List<String>? = emptyList()
+)
+
+data class MayaSavings(
+    val id: Int? = null,
+    val date: String? = null,
+    @Json(name = "total_savings") val totalSavings: String? = null,
+    @Json(name = "interest_earned") val interestEarned: String? = null,
+    val added: String? = null,
+    val decision: String? = null,
+    val note: String? = null
 )
 
 data class SeasonInfo(
