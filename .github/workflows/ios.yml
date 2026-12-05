@@ -13,7 +13,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: ./iosApp/iosApp.xcodeproj
+        working-directory: iosApp
 
     steps:
       - name: Checkout
