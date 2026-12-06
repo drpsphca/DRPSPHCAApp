@@ -41,6 +41,7 @@ data class LigtaskChallenge(
     val title: String? = null,
     val nomination: String? = null,
     val type: String? = null,
+    @Json(name = "final") val isFinal: Boolean = false,
     val mechanics: String? = null,
     val results: LigtaskResults? = null,
     val groups: List<LigtaskGroup>? = emptyList(),
@@ -82,7 +83,8 @@ data class LigtaskGroup(
     val name: String? = null,
     val members: List<String> = emptyList(),
     val place: String? = null,
-    val eliminated: Boolean = false
+    val eliminated: Boolean = false,
+    val result: String? = null
 )
 
 data class SponsoredTask(

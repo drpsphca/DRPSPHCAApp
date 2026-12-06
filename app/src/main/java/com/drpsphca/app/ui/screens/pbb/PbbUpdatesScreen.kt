@@ -2058,7 +2058,7 @@ fun PbbLigtaskCard(
 
                 Spacer(modifier = Modifier.height(10.dp))
                 CardGrid(items = ligtask.groups, columnCount = gridColumns) { group ->
-                    LigtaskGroupTeamCard(group = group)
+                    LigtaskGroupTeamCard(group = group, isFinal = ligtask.isFinal)
                 }
             }
         }
@@ -2143,7 +2143,7 @@ fun LigtaskMatchupPlayerCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = Color.White,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
@@ -2210,7 +2210,7 @@ fun LigtaskIndividualMemberCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = Color.White,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
@@ -2247,16 +2247,31 @@ fun LigtaskIndividualMemberCard(
 
 @Composable
 fun LigtaskGroupTeamCard(
-    group: LigtaskGroup
+    group: LigtaskGroup,
+    isFinal: Boolean = false
 ) {
     val placeLower = group.place?.lowercase(Locale.ROOT) ?: ""
-    val isEliminated = group.eliminated ||
-            placeLower.contains("last") ||
-            placeLower.contains("eliminated") ||
-            placeLower == "5th"
+    val resultLower = group.result?.lowercase(Locale.ROOT) ?: ""
 
-    val bgColor = if (isEliminated) Color(0xFFC62828) else Color(0xFF1976D2)
-    val statusText = if (isEliminated) "Eliminated" else "To Next Round"
+    val isWinner = resultLower == "winner" || resultLower == "saved" || placeLower == "1st"
+
+    val isEliminated = if (isFinal) {
+        !isWinner
+    } else {
+        group.eliminated || placeLower.contains("last") || placeLower.contains("eliminated") || placeLower == "5th"
+    }
+
+    val bgColor = when {
+        isFinal && isWinner -> Color(0xFF1B8A3E)
+        isEliminated -> Color(0xFFC62828)
+        else -> Color(0xFF1976D2)
+    }
+
+    val statusText = when {
+        isFinal && isWinner -> "Winner"
+        isEliminated -> "Eliminated"
+        else -> "To Next Round"
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = bgColor),
@@ -2269,7 +2284,7 @@ fun LigtaskGroupTeamCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Text(
                     text = group.name ?: "Team",
@@ -2278,10 +2293,10 @@ fun LigtaskGroupTeamCard(
                     fontSize = 16.sp,
                     color = Color.White,
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!group.place.isNullOrEmpty()) {
+                if (!isFinal && !group.place.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = group.place,
