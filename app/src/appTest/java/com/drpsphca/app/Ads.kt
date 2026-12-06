@@ -1,10 +1,10 @@
 package com.drpsphca.app
 
-import android.app.Activity
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-fun initAds(activity: Activity) {
+fun initAds(context: Context) {
     // No-op
 }
 

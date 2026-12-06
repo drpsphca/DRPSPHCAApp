@@ -50,6 +50,11 @@ android {
         register("appTest") {
             dimension = "distribution"
             applicationId = "com.drpsphca.app.test"
+            buildConfigField("String", "ADS_UNIT_ID", "\"\"")
+        }
+        register("fdroid") {
+            dimension = "distribution"
+            buildConfigField("String", "ADS_UNIT_ID", "\"\"")
         }
     }
 
@@ -77,21 +82,32 @@ android {
         compose = true
         buildConfig = true
     }
-    // Added a comment to trigger sync
+    // Disable Google Services tasks for flavors without Firebase/Google Services (fdroid, appTest)
+    tasks.matching {
+        it.name.contains("GoogleServices", ignoreCase = true) &&
+        (it.name.contains("Fdroid", ignoreCase = true) || it.name.contains("AppTest", ignoreCase = true))
+    }.configureEach {
+        enabled = false
+    }
 }
 
 dependencies {
     "huaweiImplementation"(libs.huawei.ads)
     "huaweiImplementation"(libs.huawei.appservice)
+    "huaweiImplementation"(platform(libs.firebase.bom))
+    "huaweiImplementation"(libs.firebase.analytics)
+    "huaweiImplementation"(libs.firebase.messaging)
+
     "googlePlayImplementation"(libs.google.ads)
     "googlePlayImplementation"(libs.google.app.update)
     "googlePlayImplementation"(libs.google.app.update.ktx)
-    implementation(libs.google.review)
-    implementation(libs.google.review.ktx)
+    "googlePlayImplementation"(libs.google.review)
+    "googlePlayImplementation"(libs.google.review.ktx)
+    "googlePlayImplementation"(platform(libs.firebase.bom))
+    "googlePlayImplementation"(libs.firebase.analytics)
+    "googlePlayImplementation"(libs.firebase.messaging)
+
     implementation(libs.androidx.fragment)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.analytics)
-    implementation(libs.firebase.messaging)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

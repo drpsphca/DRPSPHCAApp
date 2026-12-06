@@ -13,7 +13,7 @@ import com.drpsphca.app.data.Post
 import com.drpsphca.app.data.Rendered
 import com.drpsphca.app.data.WordPressApi
 import com.drpsphca.app.data.WordPressClient
-import com.google.firebase.messaging.FirebaseMessaging
+import com.drpsphca.app.util.PushNotificationHelper
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -750,51 +750,44 @@ class WordPressViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun setChannelState(prefKey: String, topic: String, enabled: Boolean) {
         channelPrefs.edit().putBoolean(prefKey, enabled).apply()
-        val messaging = FirebaseMessaging.getInstance()
         if (enabled) {
-            messaging.subscribeToTopic(topic)
+            PushNotificationHelper.subscribeToTopic(getApplication(), topic)
         } else {
-            messaging.unsubscribeFromTopic(topic)
+            PushNotificationHelper.unsubscribeFromTopic(getApplication(), topic)
         }
     }
 
     private fun setPbbChannelState(enabled: Boolean) {
         channelPrefs.edit().putBoolean("pbb", enabled).apply()
-        val messaging = FirebaseMessaging.getInstance()
+        val topics = listOf("announcements", "nominations", "evictions")
         if (enabled) {
-            messaging.subscribeToTopic("announcements")
-            messaging.subscribeToTopic("nominations")
-            messaging.subscribeToTopic("evictions")
+            PushNotificationHelper.subscribeToTopics(getApplication(), topics)
         } else {
-            messaging.unsubscribeFromTopic("announcements")
-            messaging.unsubscribeFromTopic("nominations")
-            messaging.unsubscribeFromTopic("evictions")
+            PushNotificationHelper.unsubscribeFromTopics(getApplication(), topics)
         }
     }
 
     fun restoreActiveChannelSubscriptions() {
         val states = _channelStates.value
-        val messaging = FirebaseMessaging.getInstance()
-        if (states.blogEnabled) messaging.subscribeToTopic("phca-blog")
-        if (states.newsletterEnabled) messaging.subscribeToTopic("phca-newsletter")
-        if (states.tvalEnabled) messaging.subscribeToTopic("phca-tval")
-        if (states.appEnabled) messaging.subscribeToTopic("phca-app")
+        val context = getApplication<android.app.Application>()
+        if (states.blogEnabled) PushNotificationHelper.subscribeToTopic(context, "phca-blog")
+        if (states.newsletterEnabled) PushNotificationHelper.subscribeToTopic(context, "phca-newsletter")
+        if (states.tvalEnabled) PushNotificationHelper.subscribeToTopic(context, "phca-tval")
+        if (states.appEnabled) PushNotificationHelper.subscribeToTopic(context, "phca-app")
         if (states.pbbEnabled) {
-            messaging.subscribeToTopic("announcements")
-            messaging.subscribeToTopic("nominations")
-            messaging.subscribeToTopic("evictions")
+            PushNotificationHelper.subscribeToTopics(context, listOf("announcements", "nominations", "evictions"))
         }
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {
         _notificationsEnabled.value = enabled
         prefs.edit().putBoolean("notifications_enabled", enabled).apply()
-        val messaging = FirebaseMessaging.getInstance()
+        val context = getApplication<android.app.Application>()
         val topics = listOf("phca-blog", "phca-newsletter", "phca-tval", "phca-app", "announcements", "nominations", "evictions", "new_posts")
         if (enabled) {
-            topics.forEach { messaging.subscribeToTopic(it) }
+            PushNotificationHelper.subscribeToTopics(context, topics)
         } else {
-            topics.forEach { messaging.unsubscribeFromTopic(it) }
+            PushNotificationHelper.unsubscribeFromTopics(context, topics)
         }
     }
 

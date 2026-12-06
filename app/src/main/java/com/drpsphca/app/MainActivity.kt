@@ -155,9 +155,8 @@ import com.drpsphca.app.ui.viewmodel.PostUiState
 import com.drpsphca.app.ui.viewmodel.WordPressViewModel
 import com.drpsphca.app.util.AppUpdateHelper
 import com.drpsphca.app.util.AppUpdateHelperImpl
-import com.google.android.play.core.review.ReviewManagerFactory
-import com.google.android.gms.tasks.OnCompleteListener
-import com.google.firebase.messaging.FirebaseMessaging
+import com.drpsphca.app.util.PushNotificationHelper
+import com.drpsphca.app.util.requestReview
 import java.util.Calendar
 
 class MainActivity : ComponentActivity() {
@@ -173,11 +172,11 @@ class MainActivity : ComponentActivity() {
         if (isGranted) {
             wordPressViewModel.setNotificationsEnabled(true)
             // Auto-subscribe once permission is granted (Android 13+)
-            FirebaseMessaging.getInstance().subscribeToTopic("new_posts")
-            subscribeToTopics()
+            PushNotificationHelper.subscribeToTopic(this, "new_posts")
+            PushNotificationHelper.subscribeToTopics(this, listOf("phca-blog", "phca-newsletter", "phca-tval", "phca-app", "announcements", "nominations", "evictions"))
         } else {
             wordPressViewModel.setNotificationsEnabled(false)
-            FirebaseMessaging.getInstance().unsubscribeFromTopic("new_posts")
+            PushNotificationHelper.unsubscribeFromTopic(this, "new_posts")
         }
     }
 
@@ -185,34 +184,6 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-    }
-
-    private fun ensureFirebaseInitialized() {
-        try {
-            if (com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
-                val options = com.google.firebase.FirebaseOptions.Builder()
-                    .setProjectId("device-streaming-bafa1723")
-                    .setApplicationId("1:210376071919:android:1cf1a5c506cd78d6a8191a")
-                    .setApiKey("AIzaSyAFe5bXbQMeDVnNqnUjS6h1dyaAvedc0Bk")
-                    .setStorageBucket("device-streaming-bafa1723.firebasestorage.app")
-                    .build()
-                com.google.firebase.FirebaseApp.initializeApp(this, options)
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("MainActivity", "Failed to initialize FirebaseApp", e)
-        }
-    }
-
-    private fun subscribeToTopics() {
-        ensureFirebaseInitialized()
-        val messaging = FirebaseMessaging.getInstance()
-        messaging.subscribeToTopic("phca-blog")
-        messaging.subscribeToTopic("phca-newsletter")
-        messaging.subscribeToTopic("phca-tval")
-        messaging.subscribeToTopic("phca-app")
-        messaging.subscribeToTopic("announcements")
-        messaging.subscribeToTopic("nominations")
-        messaging.subscribeToTopic("evictions")
     }
 
     private fun createNotificationChannels() {
@@ -295,17 +266,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (handleUrlIntent(intent)) return
-        ensureFirebaseInitialized()
+        PushNotificationHelper.ensureInitialized(this)
 
         createNotificationChannels()
         schedulePbbBackgroundWorker()
 
+        val defaultTopics = listOf("phca-blog", "phca-newsletter", "phca-tval", "phca-app", "announcements", "nominations", "evictions")
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                subscribeToTopics()
+                PushNotificationHelper.subscribeToTopics(this, defaultTopics)
             }
         } else {
-            subscribeToTopics()
+            PushNotificationHelper.subscribeToTopics(this, defaultTopics)
         }
         
         // Schedule widget updates
@@ -761,40 +733,6 @@ fun ContactUsScreen(onBackClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
             )
-        }
-    }
-}
-
-private fun requestReview(context: Context) {
-    if (BuildConfig.FLAVOR == "googlePlay") {
-        val manager = com.google.android.play.core.review.ReviewManagerFactory.create(context)
-        val request = manager.requestReviewFlow()
-        request.addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                val reviewInfo = task.result
-                if (context is Activity) {
-                    val flow = manager.launchReviewFlow(context, reviewInfo)
-                    flow.addOnCompleteListener { 
-                        // Review flow finished
-                    }
-                }
-            } else {
-                try {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
-                    context.startActivity(intent)
-                } catch (e: Exception) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
-                    context.startActivity(intent)
-                }
-            }
-        }
-    } else if (BuildConfig.FLAVOR == "huawei") {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("appmarket://details?id=${context.packageName}"))
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://appgallery.huawei.com/app/C${context.packageName}"))
-            context.startActivity(intent)
         }
     }
 }
