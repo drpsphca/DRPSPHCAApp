@@ -17,8 +17,8 @@ android {
         applicationId = "com.drpsphca.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 26120601
-        versionName = "phcaapp-stable-26.12.06.1"
+        versionCode = 26120701
+        versionName = "phcaapp-stable-26.12.07.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
