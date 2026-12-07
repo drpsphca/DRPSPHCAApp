@@ -2428,7 +2428,7 @@ fun SearchScreen(
         mutableStateOf(if (searchMode == "appx") WordPressViewModel.BlogSection.BITE_SIZED else WordPressViewModel.BlogSection.BLOGS)
     }
 
-    val handleBack = {
+    val handleBack: () -> Unit = {
         if (searchPerformed || appliedQuery.isNotEmpty()) {
             wordPressViewModel.reloadAllPosts()
         }
