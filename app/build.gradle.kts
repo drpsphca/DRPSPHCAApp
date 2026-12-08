@@ -17,8 +17,8 @@ android {
         applicationId = "com.drpsphca.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 26120801
-        versionName = "phcaapp-stable-26.12.08.1"
+        versionCode = 26120802
+        versionName = "phcaapp-stable-26.12.08.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -41,19 +41,52 @@ android {
     productFlavors {
         register("huawei") {
             dimension = "distribution"
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 2
+                }
+            }
+            targetSdk = 37
             buildConfigField("String", "ADS_UNIT_ID", "\"b27ccpb8fh\"")
         }
         register("googlePlay") {
             dimension = "distribution"
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 2
+                }
+            }
+            targetSdk = 37
             buildConfigField("String", "ADS_UNIT_ID", "\"ca-app-pub-5724714825846987/5308478635\"")
+        }
+        register("appDev") {
+            dimension = "distribution"
+            applicationId = "com.drpsphca.app.dev"
+            compileSdk {
+                version = release(38)
+            }
+            targetSdk = 38
+            buildConfigField("String", "ADS_UNIT_ID", "\"\"")
         }
         register("appTest") {
             dimension = "distribution"
             applicationId = "com.drpsphca.app.test"
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 2
+                }
+            }
+            targetSdk = 37
             buildConfigField("String", "ADS_UNIT_ID", "\"\"")
         }
         register("fdroid") {
             dimension = "distribution"
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 2
+                }
+            }
+            targetSdk = 37
             buildConfigField("String", "ADS_UNIT_ID", "\"\"")
         }
     }
@@ -82,10 +115,10 @@ android {
         compose = true
         buildConfig = true
     }
-    // Disable Google Services tasks for flavors without Firebase/Google Services (fdroid, appTest)
+    // Disable Google Services tasks for flavors without Firebase/Google Services (fdroid, appTest, appDev)
     tasks.matching {
         it.name.contains("GoogleServices", ignoreCase = true) &&
-        (it.name.contains("Fdroid", ignoreCase = true) || it.name.contains("AppTest", ignoreCase = true))
+        (it.name.contains("Fdroid", ignoreCase = true) || it.name.contains("AppTest", ignoreCase = true) || it.name.contains("AppDev", ignoreCase = true))
     }.configureEach {
         enabled = false
     }
